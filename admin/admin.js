@@ -23,6 +23,11 @@ let dirGranted = false;
 let currentTab = "general";
 const openProducts = new Set();
 
+const GH_KEY = "lw-admin-github";
+let gh = null;          // { owner, repo, branch, token } — коли підключено GitHub
+const previewMap = {};  // шлях фото → локальна копія, поки сайт ще не оновився
+try { gh = JSON.parse(localStorage.getItem(GH_KEY)); } catch { gh = null; }
+
 const TYPES = { cardholder: "Картхолдер", wallet: "Гаманець" };
 
 function normalize(d) {
@@ -162,7 +167,7 @@ function thumb(src, hex = "#3B2A22") {
   if (src) {
     const img = h("img", { alt: "" });
     img.onerror = () => img.remove();
-    img.src = src;
+    img.src = previewMap[src] || src;
     el.append(img);
   }
   const label = !src ? "немає фото" : src.startsWith("data:") ? "нове фото" : src.split("/").pop();
@@ -201,17 +206,25 @@ const blobToDataURL = (blob) => new Promise((res) => {
 const slug = (s) => String(s || "photo").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "") || "photo";
 const uniqueName = (base) => `${slug(base)}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.jpg`;
 
+/* Записує фото в images/ — на GitHub або в підключену папку */
 async function writeImage(blob, base) {
-  const imgDir = await dirHandle.getDirectoryHandle("images", { create: true });
   const name = uniqueName(base);
+  const path = "images/" + name;
+  if (gh) {
+    const dataUrl = await blobToDataURL(blob);
+    await ghPutFile(path, dataUrl.split(",")[1], `Фото: ${name}`);
+    previewMap[path] = dataUrl; // поки GitHub Pages не оновився, показуємо локальну копію
+    return path;
+  }
+  const imgDir = await dirHandle.getDirectoryHandle("images", { create: true });
   await writeFile(imgDir, name, blob);
-  return "images/" + name;
+  return path;
 }
 
-/* Повертає шлях для сайту: файл у images/ (якщо папку підключено) або data-URL */
+/* Повертає шлях для сайту: файл у images/ (GitHub або папка) або data-URL */
 async function storeImage(file, base) {
   const blob = await processImage(file);
-  if (dirHandle && (await hasPerm(true))) return writeImage(blob, base);
+  if (gh || (dirHandle && (await hasPerm(true)))) return writeImage(blob, base);
   return blobToDataURL(blob);
 }
 
@@ -417,21 +430,30 @@ const TABS = {
     return [
       head("Як зберігати зміни"),
       h("div", { class: "box help" },
-        h("h3", {}, "Спосіб 1 — запис прямо в папку (Chrome або Edge)"),
+        h("h3", {}, "Основний спосіб — публікація через GitHub (з будь-якого комп'ютера)"),
+        h("ol", {},
+          h("li", {}, "Відкрийте адмінку на сайті: ", h("code", {}, "адреса-сайту/admin.html"), "."),
+          h("li", {}, "Натисніть «Підключити GitHub» і вставте токен доступу, який дав власник сайту. Це потрібно один раз на кожному браузері."),
+          h("li", {}, "Редагуйте. Нові фото одразу завантажуються на GitHub."),
+          h("li", {}, "Натисніть «Опублікувати» — сайт оновиться протягом кількох хвилин. Якщо зміни не видно, оновіть сторінку з Ctrl+F5.")),
+        h("p", {}, h("b", {}, "Для власника: як видати токен. "),
+          "GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. ",
+          "Repository access: Only select repositories → цей репозиторій. Permissions → Contents: Read and write. ",
+          "Скопіюйте токен і передайте помічнику. Відкликати доступ можна будь-коли, видаливши токен."),
+        h("h3", {}, "Запасний спосіб — запис у папку на комп'ютері (Chrome або Edge)"),
         h("ol", {},
           h("li", {}, "Натисніть угорі «Підключити папку сайту» і виберіть папку, де лежить index.html."),
           h("li", {}, "Редагуйте. Нові фото одразу записуються в папку images/."),
           h("li", {}, "Натисніть «Зберегти зміни» (або Ctrl+S) — оновиться файл ", h("code", {}, "data/site-data.js"), ".")),
         !fsOk && h("p", {}, h("b", {}, "Ваш поточний браузер цього не підтримує — відкрийте admin.html у Chrome або Edge.")),
-        h("h3", {}, "Спосіб 2 — завантаження файлу (будь-який браузер)"),
+        h("h3", {}, "Ще один запасний спосіб — завантаження файлу (будь-який браузер)"),
         h("ol", {},
           h("li", {}, "Без підключеної папки кнопка «Зберегти зміни» завантажить файл ", h("code", {}, "site-data.js"), "."),
           h("li", {}, "Замініть ним файл ", h("code", {}, "data/site-data.js"), " у папці сайту. Фото в цьому режимі вбудовуються прямо у файл.")),
-        h("h3", {}, "Публікація в інтернеті"),
-        h("p", {}, "Після збереження завантажте оновлені ", h("code", {}, "data/site-data.js"), " і папку ", h("code", {}, "images/"), " на хостинг так само, як решту сайту."),
+        h("p", {}, "Після запасних способів оновлені ", h("code", {}, "data/site-data.js"), " і папку ", h("code", {}, "images/"), " треба самостійно завантажити на GitHub."),
         h("h3", {}, "Перегляд"),
         h("p", {}, "«Переглянути сайт» відкриває сторінку з вашими поточними змінами, навіть незбереженими."),
-        h("p", {}, h("b", {}, "Безпека. "), "Адмінка працює лише з файлами на вашому комп'ютері: якщо файл admin.html потрапить на хостинг, відвідувачі нічого не зможуть змінити на сайті. Але краще його туди не завантажувати.")),
+        h("p", {}, h("b", {}, "Безпека. "), "Відкрити admin.html може будь-хто, але змінити сайт без токена неможливо. Токен зберігається лише у вашому браузері — не надсилайте його стороннім і натисніть «від'єднати» на чужому комп'ютері.")),
     ];
   },
 };
@@ -517,6 +539,137 @@ function render() {
 }
 
 /* =========================================================
+   GITHUB: публікація прямо з браузера через GitHub API
+   Токен зберігається лише в цьому браузері (localStorage).
+   ========================================================= */
+function ghDefaults() {
+  const m = location.hostname.match(/^([\w-]+)\.github\.io$/i);
+  return {
+    owner: m ? m[1] : "svvel49-max",
+    repo: (m && location.pathname.split("/")[1]) || "Cardholder",
+    branch: "main",
+    token: "",
+  };
+}
+
+function ghErrorText(status) {
+  return {
+    401: "Невірний або прострочений токен.",
+    403: "У токена немає дозволу на запис (Contents: Read and write).",
+    404: "Репозиторій не знайдено або токен не має до нього доступу.",
+    409: "Файл щойно змінили в іншому місці — оновіть сторінку й повторіть.",
+    422: "GitHub відхилив запит.",
+  }[status] || `Помилка GitHub (${status}).`;
+}
+
+async function ghApi(path, opts = {}, auth = gh) {
+  const r = await fetch(`https://api.github.com/repos/${auth.owner}/${auth.repo}${path}`, {
+    ...opts,
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${auth.token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(opts.headers || {}),
+    },
+  });
+  if (!r.ok) {
+    const e = new Error(ghErrorText(r.status));
+    e.status = r.status;
+    throw e;
+  }
+  return opts.raw ? r.text() : r.json();
+}
+
+const bytesToB64 = (bytes) => {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+const textToB64 = (text) => bytesToB64(new TextEncoder().encode(text));
+
+async function ghSha(path) {
+  try {
+    return (await ghApi(`/contents/${path}?ref=${encodeURIComponent(gh.branch)}`)).sha;
+  } catch (e) {
+    if (e.status === 404) return undefined;
+    throw e;
+  }
+}
+
+async function ghPutFile(path, base64, message) {
+  const sha = await ghSha(path);
+  return ghApi(`/contents/${path}`, {
+    method: "PUT",
+    body: JSON.stringify({ message, content: base64, branch: gh.branch, sha }),
+  });
+}
+
+/* Беремо найсвіжішу версію даних прямо з репозиторію (сайт може оновлюватися із затримкою) */
+async function ghLoadLatest() {
+  const text = await ghApi(`/contents/data/site-data.js?ref=${encodeURIComponent(gh.branch)}`, {
+    raw: true, headers: { Accept: "application/vnd.github.raw" },
+  });
+  const remote = normalize(JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)));
+  original = remote;
+  if (!dirty) {
+    data = clone(remote);
+    render();
+  } else {
+    toast("Завантажено актуальну версію з GitHub. Ваші незбережені зміни залишено.", false, 5000);
+  }
+}
+
+function ghDialog() {
+  const cfg = { ...ghDefaults(), ...(gh || {}) };
+  const close = () => dlg.remove();
+  const status = h("p", { class: "dlg__status" });
+  const btn = h("button", { class: "abtn", type: "submit" }, "Підключити");
+  const inp = (label, key, type = "text", placeholder) => {
+    const i = h("input", { type, value: cfg[key] || "", placeholder, autocomplete: "off" });
+    i.addEventListener("input", () => (cfg[key] = i.value.trim()));
+    return h("label", { class: "f" }, h("span", {}, label), i);
+  };
+  const form = h("form", { class: "dlg__box stack" },
+    h("h3", {}, "Підключення до GitHub"),
+    h("p", { class: "p-meta" }, "Після підключення кнопка «Опублікувати» одразу оновлює сайт. Ключ (токен) видає власник сайту — див. вкладку «Як зберігати»."),
+    h("div", { class: "grid2" }, inp("Власник", "owner"), inp("Репозиторій", "repo")),
+    inp("Токен доступу", "token", "password", "github_pat_…"),
+    status,
+    h("div", { class: "btns" }, btn, h("button", { class: "abtn abtn--ghost", type: "button", onclick: close }, "Скасувати")));
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    btn.disabled = true;
+    status.textContent = "Перевіряємо доступ…";
+    try {
+      const info = await ghApi("", {}, cfg);
+      if (!info.permissions || !info.permissions.push) throw new Error(ghErrorText(403));
+      cfg.branch = cfg.branch || info.default_branch || "main";
+      gh = cfg;
+      localStorage.setItem(GH_KEY, JSON.stringify(gh));
+      close();
+      renderFolder();
+      await ghLoadLatest();
+      toast(`Підключено до GitHub: ${gh.owner}/${gh.repo}`);
+    } catch (err) {
+      status.textContent = err.message === "Failed to fetch" ? "Немає зв'язку з GitHub." : err.message;
+      btn.disabled = false;
+    }
+  });
+  const dlg = h("div", { class: "dlg", onclick: (e) => e.target === dlg && close() }, form);
+  document.body.append(dlg);
+  $("input", form).focus();
+}
+
+function ghLogout() {
+  if (!confirm("Від'єднати GitHub у цьому браузері? Токен буде видалено з браузера.")) return;
+  gh = null;
+  localStorage.removeItem(GH_KEY);
+  renderFolder();
+}
+
+/* =========================================================
    ПАПКА САЙТУ (File System Access API, Chrome/Edge)
    ========================================================= */
 function idb(mode, fn) {
@@ -569,15 +722,21 @@ async function connectFolder() {
 
 function renderFolder() {
   const el = $("#folderBox");
-  if (!("showDirectoryPicker" in window)) {
-    el.replaceChildren(h("span", { class: "dot" }), "Збереження завантаженням файлу. Для запису прямо в папку відкрийте адмінку в Chrome або Edge.");
+  $("#saveBtn").textContent = gh ? "Опублікувати" : "Зберегти зміни";
+  const ghBtn = h("button", { class: "abtn abtn--ghost", onclick: ghDialog }, "Підключити GitHub");
+  const onGithubPages = /\.github\.io$/i.test(location.hostname);
+  if (gh) {
+    el.replaceChildren(h("span", { class: "dot dot--ok" }), "GitHub: ", h("b", {}, `${gh.owner}/${gh.repo}`),
+      h("button", { class: "link", onclick: ghLogout }, "від'єднати"));
+  } else if (onGithubPages || !("showDirectoryPicker" in window)) {
+    el.replaceChildren(ghBtn, h("span", {}, "щоб публікувати зміни на сайті"));
   } else if (dirHandle && dirGranted) {
     el.replaceChildren(h("span", { class: "dot dot--ok" }), "Папка сайту: ", h("b", {}, dirHandle.name),
       h("button", { class: "link", onclick: connectFolder }, "змінити"));
   } else if (dirHandle) {
     el.replaceChildren(h("button", { class: "abtn abtn--ghost", onclick: () => hasPerm(true) }, `Відновити доступ до папки «${dirHandle.name}»`));
   } else {
-    el.replaceChildren(h("button", { class: "abtn abtn--ghost", onclick: connectFolder }, "📁 Підключити папку сайту"));
+    el.replaceChildren(h("button", { class: "abtn abtn--ghost", onclick: connectFolder }, "📁 Підключити папку сайту"), "або", ghBtn);
   }
 }
 
@@ -609,7 +768,17 @@ async function save() {
   const btn = $("#saveBtn");
   btn.disabled = true;
   try {
-    if (dirHandle && (await hasPerm(true))) {
+    if (gh) {
+      btn.textContent = "Публікуємо…";
+      await externalizeImages();
+      await ghPutFile("data/site-data.js", textToB64(serialize()), "Оновлення вмісту сайту через адмін-панель");
+      original = clone(data);
+      localStorage.removeItem(DRAFT_KEY);
+      dirty = false;
+      $("#draftBanner").hidden = true;
+      render();
+      toast("Опубліковано ✓ Сайт оновиться протягом кількох хвилин.", false, 6000);
+    } else if (dirHandle && (await hasPerm(true))) {
       await externalizeImages();
       const dataDir = await dirHandle.getDirectoryHandle("data", { create: true });
       await writeFile(dataDir, "site-data.js", serialize());
@@ -631,6 +800,7 @@ async function save() {
     toast("Помилка збереження: " + e.message, true, 6000);
   } finally {
     btn.disabled = false;
+    btn.textContent = gh ? "Опублікувати" : "Зберегти зміни";
   }
 }
 
@@ -682,6 +852,13 @@ async function init() {
 
   render();
   updateStatus();
+
+  // Підключений раніше GitHub: підтягуємо найсвіжіші дані
+  if (gh) {
+    renderFolder();
+    ghLoadLatest().catch((e) => toast("Не вдалося завантажити дані з GitHub: " + e.message, true, 7000));
+    return;
+  }
 
   // Відновлюємо підключену раніше папку
   if ("showDirectoryPicker" in window) {

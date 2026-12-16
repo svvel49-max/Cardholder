@@ -49,7 +49,8 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- Поточні дані сайту -->
-  <script src="data/site-data.js"></script>
+  <!-- мітка часу, щоб браузер не показував старі дані з кешу -->
+  <script>document.write('<script src="data/site-data.js?v=' + Date.now() + '"><\/script>');</script>
   <script src="admin/admin.js"></script>
 </body>
 </html>
