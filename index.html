@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Майстерня натуральної шкіри — картхолдери та гаманці ручної роботи</title>
+  <meta name="description" content="Картхолдери та гаманці ручної роботи виключно з натуральної шкіри. Рівні шви, оброблені зрізи, продумані кольори.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!--
+    Увесь вміст (тексти, контакти, товари, ціни, фото) береться з data/site-data.js.
+    Редагуйте його через admin.html. Елементи з data-bind заповнюються автоматично.
+  -->
+
+  <!-- ============ ШАПКА ============ -->
+  <header class="header" id="top">
+    <div class="container header__inner">
+      <a href="#top" class="logo" aria-label="На початок">
+        <span class="logo__mark" aria-hidden="true" data-bind="brand.initial">М</span>
+        <span class="logo__text" data-bind-logo></span>
+      </a>
+
+      <nav class="nav" id="nav" aria-label="Основна навігація">
+        <a href="#catalog" class="nav__link">Каталог</a>
+        <a href="#craft" class="nav__link">Про шкіру та шви</a>
+        <a href="#faq" class="nav__link">Запитання</a>
+        <a href="#contact" class="nav__link">Контакти</a>
+        <a href="#catalog" class="btn btn--small nav__cta">До каталогу</a>
+      </nav>
+
+      <button class="burger" id="burger" aria-label="Відкрити меню" aria-expanded="false" aria-controls="nav">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ============ ПЕРШИЙ ЕКРАН ============ -->
+    <section class="hero">
+      <div class="container hero__inner">
+        <div class="hero__content">
+          <p class="eyebrow" data-bind="hero.eyebrow"></p>
+          <h1 class="hero__title" data-bind-rich="hero.title"></h1>
+          <p class="hero__lead" data-bind="hero.lead"></p>
+          <div class="hero__actions">
+            <a href="#catalog" class="btn">Переглянути каталог</a>
+            <a href="#craft" class="btn btn--ghost">Як ми працюємо</a>
+          </div>
+          <ul class="hero__facts" id="heroFacts"></ul>
+        </div>
+
+        <!-- Фото hero задається в адмінці (рекомендовано 4:5, ≈1200×1500) -->
+        <div class="hero__media" id="heroMedia" data-ph-class="ph--hero" data-ph-hint="Фото виробу на робочому столі, 4:5"></div>
+      </div>
+    </section>
+
+    <!-- ============ КАТАЛОГ ============ -->
+    <section class="section catalog" id="catalog">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">Каталог</p>
+          <h2 class="section__title" data-bind="catalog.title"></h2>
+          <p class="section__lead" data-bind="catalog.lead"></p>
+        </div>
+
+        <div class="filters" role="tablist" aria-label="Фільтр за типом виробу">
+          <button class="filter is-active" data-filter="all" role="tab" aria-selected="true">Усі</button>
+          <button class="filter" data-filter="cardholder" role="tab" aria-selected="false">Картхолдери</button>
+          <button class="filter" data-filter="wallet" role="tab" aria-selected="false">Гаманці</button>
+        </div>
+
+        <div class="products" id="products" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ============ ПРО ШКІРУ ТА ШВИ ============ -->
+    <section class="section craft" id="craft">
+      <div class="container craft__inner">
+        <!-- Фото блоку задається в адмінці (рекомендовано квадрат, ≈1200×1200) -->
+        <div class="craft__media" id="craftMedia" data-ph-class="ph--square" data-ph-hint="Шов і зріз крупним планом"></div>
+
+        <div class="craft__content">
+          <p class="eyebrow">Про шкіру та шви</p>
+          <h2 class="section__title" data-bind="craft.title"></h2>
+          <div class="craft__list" id="craftList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ЧАСТІ ЗАПИТАННЯ ============ -->
+    <section class="section faq" id="faq">
+      <div class="container container--narrow">
+        <div class="section__head section__head--center">
+          <p class="eyebrow">Часті запитання</p>
+          <h2 class="section__title">Що варто знати перед замовленням</h2>
+        </div>
+        <div class="accordion" id="accordion"></div>
+      </div>
+    </section>
+
+    <!-- ============ ФОРМА ЗВОРОТНОГО ЗВ'ЯЗКУ ============ -->
+    <section class="section contact" id="contact">
+      <div class="container contact__inner">
+        <div class="contact__info">
+          <p class="eyebrow eyebrow--light">Замовлення та запитання</p>
+          <h2 class="section__title" data-bind="contact.title"></h2>
+          <p data-bind="contact.text"></p>
+          <ul class="contact__list" id="contactList"></ul>
+        </div>
+
+        <!-- Підключення відправки заявок: js/main.js → функція sendForm() -->
+        <form class="form" id="contactForm" novalidate>
+          <div class="form__row">
+            <label class="field">
+              <span class="field__label">Ім'я</span>
+              <input type="text" name="name" required autocomplete="name" placeholder="Як до вас звертатися">
+            </label>
+            <label class="field">
+              <span class="field__label">Телефон</span>
+              <input type="tel" name="phone" required autocomplete="tel" placeholder="+380">
+            </label>
+          </div>
+          <label class="field">
+            <span class="field__label">Зручний месенджер</span>
+            <select name="messenger">
+              <option>Telegram</option>
+              <option>Viber</option>
+              <option>WhatsApp</option>
+              <option>Дзвінок</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label">Повідомлення</span>
+            <textarea name="message" rows="4" placeholder="Модель, колір, побажання щодо тиснення…"></textarea>
+          </label>
+          <button type="submit" class="btn btn--full">Надіслати</button>
+          <p class="form__status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============ ФУТЕР ============ -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div class="footer__brand">
+        <a href="#top" class="logo logo--light">
+          <span class="logo__mark" aria-hidden="true" data-bind="brand.initial">М</span>
+          <span class="logo__text" data-bind-logo></span>
+        </a>
+        <p data-bind="brand.tagline"></p>
+      </div>
+
+      <div class="footer__col">
+        <h3>Розділи</h3>
+        <a href="#catalog">Каталог</a>
+        <a href="#craft">Про шкіру та шви</a>
+        <a href="#faq">Часті запитання</a>
+        <a href="#contact">Контакти</a>
+      </div>
+
+      <div class="footer__col" id="footerSocials">
+        <h3>Зв'язок</h3>
+      </div>
+    </div>
+    <div class="container footer__bottom">
+      <span>© <span id="year"></span> <span data-bind="brand.name"></span></span>
+      <span data-bind="brand.footerNote"></span>
+    </div>
+  </footer>
+
+  <!-- ============ МОДАЛЬНЕ ВІКНО ШВИДКОГО ЗАМОВЛЕННЯ ============ -->
+  <div class="modal" id="orderModal" aria-hidden="true">
+    <div class="modal__overlay" data-close></div>
+    <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal__close" data-close aria-label="Закрити">&times;</button>
+      <p class="eyebrow">Швидке замовлення</p>
+      <h2 class="modal__title" id="modalTitle">Оформити замовлення</h2>
+      <p class="modal__note">Залиште контакти — майстер зв'яжеться з вами, уточнить деталі й надішле фото шкіри з поточної партії.</p>
+
+      <form class="form" id="orderForm" novalidate>
+        <div class="form__row">
+          <label class="field">
+            <span class="field__label">Модель</span>
+            <input type="text" name="model" id="orderModel" readonly>
+          </label>
+          <label class="field">
+            <span class="field__label">Колір шкіри</span>
+            <select name="color" id="orderColor"></select>
+          </label>
+        </div>
+        <div class="form__row">
+          <label class="field">
+            <span class="field__label">Ім'я</span>
+            <input type="text" name="name" required autocomplete="name">
+          </label>
+          <label class="field">
+            <span class="field__label">Телефон</span>
+            <input type="tel" name="phone" required autocomplete="tel" placeholder="+380">
+          </label>
+        </div>
+        <label class="field">
+          <span class="field__label">Коментар (необов'язково)</span>
+          <textarea name="comment" rows="3" placeholder="Тиснення ініціалів, колір нитки, побажання…"></textarea>
+        </label>
+        <div class="modal__total">
+          <span>До сплати</span>
+          <strong id="orderPrice">—</strong>
+        </div>
+        <button type="submit" class="btn btn--full">Підтвердити замовлення</button>
+        <p class="form__status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+
+  <script src="data/site-data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
