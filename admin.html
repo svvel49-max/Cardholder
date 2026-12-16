@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Адмін-панель — Майстерня натуральної шкіри</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin/admin.css">
+</head>
+<body>
+
+  <aside class="side">
+    <div class="side__brand">
+      <span class="side__mark">М</span>
+      <div><b>Адмін-панель</b><small>керування сайтом</small></div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="general" class="is-active">Загальне та контакти</button>
+      <button data-tab="hero">Головний екран</button>
+      <button data-tab="products">Каталог товарів</button>
+      <button data-tab="colors">Кольори шкіри</button>
+      <button data-tab="craft">Про шкіру та шви</button>
+      <button data-tab="faq">Часті запитання</button>
+      <button data-tab="help">Як зберігати</button>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="folder" id="folderBox"></div>
+      <div class="topbar__actions">
+        <span class="status" id="status"></span>
+        <a href="index.html?preview" target="_blank" class="abtn abtn--ghost">Переглянути сайт</a>
+        <button class="abtn" id="saveBtn">Зберегти зміни</button>
+      </div>
+    </header>
+
+    <div class="banner" id="draftBanner" hidden>
+      <span>Відновлено незбережені зміни з минулого разу.</span>
+      <button class="link" id="discardDraft">Відкинути їх</button>
+    </div>
+
+    <section class="panel" id="panel"></section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Поточні дані сайту -->
+  <script src="data/site-data.js"></script>
+  <script src="admin/admin.js"></script>
+</body>
+</html>
