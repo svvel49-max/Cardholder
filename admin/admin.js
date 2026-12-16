@@ -435,7 +435,7 @@ const TABS = {
           h("li", {}, "Відкрийте адмінку на сайті: ", h("code", {}, "адреса-сайту/admin.html"), "."),
           h("li", {}, "Натисніть «Підключити GitHub» і вставте токен доступу, який дав власник сайту. Це потрібно один раз на кожному браузері."),
           h("li", {}, "Редагуйте. Нові фото одразу завантажуються на GitHub."),
-          h("li", {}, "Натисніть «Опублікувати» — сайт оновиться протягом кількох хвилин. Якщо зміни не видно, оновіть сторінку з Ctrl+F5.")),
+          h("li", {}, "Натисніть «Опублікувати» — Cloudflare автоматично перезбере сайт за 1–2 хвилини. Якщо зміни не видно, оновіть сторінку з Ctrl+F5.")),
         h("p", {}, h("b", {}, "Для власника: як видати токен. "),
           "GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. ",
           "Repository access: Only select repositories → цей репозиторій. Permissions → Contents: Read and write. ",
@@ -724,7 +724,8 @@ function renderFolder() {
   const el = $("#folderBox");
   $("#saveBtn").textContent = gh ? "Опублікувати" : "Зберегти зміни";
   const ghBtn = h("button", { class: "abtn abtn--ghost", onclick: ghDialog }, "Підключити GitHub");
-  const onGithubPages = /\.github\.io$/i.test(location.hostname);
+  // На сайті в інтернеті (Cloudflare, GitHub Pages) запис у папку не має сенсу — лише GitHub
+  const onGithubPages = location.protocol.startsWith("http") && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   if (gh) {
     el.replaceChildren(h("span", { class: "dot dot--ok" }), "GitHub: ", h("b", {}, `${gh.owner}/${gh.repo}`),
       h("button", { class: "link", onclick: ghLogout }, "від'єднати"));
